@@ -1,42 +1,11 @@
 # cc-channels
 
-Channel plugins for Claude Code — connect messaging platforms (Telegram, Feishu/Lark) via MCP.
+Claude Code 的 Telegram / 飞书通道插件，安装和配对步骤见 [README.md](README.md)。
 
-## Monorepo Structure
-
-pnpm workspace with three packages:
-
-- `packages/core` (`@cc-channels/core`) — shared types, `ChannelClient` / `ChannelToolProvider` interfaces, generic MCP server runner
-- `packages/telegram` (`@cc-channels/telegram`) — Telegram bot via grammy (long polling)
-- `packages/feishu` (`@cc-channels/feishu`) — Feishu/Lark bot via `@larksuiteoapi/node-sdk`
-
-## Tech Stack
-
-- TypeScript (ESM), Node.js 20+, pnpm workspaces
-- Dev: `npx tsx packages/<channel>/src/index.ts` (no build needed)
-- Build: `pnpm build` (runs `tsc` in each package)
-- Test: `pnpm test` (vitest in each package)
-
-## Key Gotchas
-
-- stdout is MCP JSON-RPC only. ALL logging goes to stderr (each package has a `logger.ts`)
-- Telegram `setMessageReaction` REPLACES all reactions — it does not append
-- Telegram bot reactions: only whitelisted emojis work (👨‍💻, 👍, 💯, 🎉, etc.). ✅ is NOT valid — invalid emojis fail with a 400 that is caught and logged
-- Feishu pairing: send `pair <code>` (no leading slash) in a direct message to the bot
-- Custom channels require: `claude --dangerously-load-development-channels server:<channel-name>`
-- Register at user scope: `claude mcp add -s user` for use from any directory
-
-## Emoji Lifecycle (hardcoded in code, not LLM-dependent)
-
-- Receive message → 👨‍💻 (set before forwarding to Claude)
-- Reply success → 💯 replaces 👨‍💻
-
-## Pairing
-
-- `generate_pair_code` MCP tool — Claude generates codes on demand
-- Telegram: `/pair <code>` | Feishu: `pair <code>` (no slash)
-- Persisted in `allowlist.json` in `PROJECT_DIR` (gitignored)
-
-## MCP Config
-- `cwd` and `PROJECT_DIR` must both point to the user's project dir (not this repo)
-- `PROJECT_DIR` is where `allowlist.json` gets written
+- 测试 `pnpm test`，构建 `pnpm build`。开发时直接 `npx tsx packages/<channel>/src/index.ts`，无需构建。
+- stdout 只能输出 MCP JSON-RPC，日志一律走各包的 `logger.ts`（stderr），否则会破坏协议。
+- Telegram `setMessageReaction` 会替换全部表情，不是追加。机器人只能用白名单表情（👨‍💻 👍 💯 🎉 等），✅ 不在其中，会返回 400，代码捕获后只记日志。
+- 表情由代码控制，不依赖模型：收到消息先回 👨‍💻，回复成功后换成 💯。
+- 配对命令 Telegram 用 `/pair <code>`，飞书私聊用 `pair <code>`，没有斜杠。
+- MCP 配置里的 `cwd` 和 `PROJECT_DIR` 都要指向用户的项目目录，不是本仓。`allowlist.json` 写在 `PROJECT_DIR`。
+- 自定义通道需要 `claude --dangerously-load-development-channels server:<channel-name>` 启动。
